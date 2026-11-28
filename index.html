@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Planner</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Family">
+<meta name="theme-color" content="#ffd23f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+
+/* VOICE: warm, quick, kitchen-table friendly; nothing fussy.
+   IDEA: the fridge-door wall planner — today's list up top, the month underneath.
+   PICTURE: the working list itself: big hanging times, chunky tick boxes, family colour dots.
+   COLOUR and TYPE: sunflower yellow band, deep ink, coral for overdue, each person their own colour; Nunito 900/600.
+   LAYOUT: one column, bottom tab bar on phones, max 760px, + button always to hand. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fffdf6,#14120d);--ink:light-dark(#1d1a14,#f4efe2);--mute:light-dark(#6d665a,#a89f8d);
+--band:light-dark(#ffd23f,#2a230d);--bandink:light-dark(#1d1a14,#ffd23f);
+--card:light-dark(#ffffff,#1e1b14);--line:light-dark(#ece5d3,#332e22);
+--blue:light-dark(#1d4e89,#7fb2ef);--coral:light-dark(#d9432a,#ff8a70);--soft:light-dark(#fff4c7,#262011)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;font-weight:600;overflow-x:clip;padding-bottom:96px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:var(--band);color:var(--bandink);padding:18px 0 22px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0;font-weight:900;letter-spacing:-.01em;text-wrap:balance}
+.sub{font-size:17px;margin-top:4px;opacity:.85}
+.me{border:0;background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px 8px 8px;display:flex;gap:8px;align-items:center;min-height:44px;font-weight:800}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
+.av{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:900;font-size:14px;flex:none}
+h2{font-size:22px;margin:28px 0 10px;font-weight:900}
+h3{font-size:16px;margin:20px 0 6px;color:var(--mute);font-weight:800}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 14px;border-top:1px solid var(--line);align-items:center;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0}
+.row:first-child{border-top:0}
+.time{font-weight:900;font-size:17px;white-space:nowrap;line-height:1.1}
+.time small{display:block;font-size:13px;color:var(--mute);font-weight:700}
+.ttl{font-weight:800;font-size:17px;overflow-wrap:anywhere}
+.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.meta .dot{width:10px;height:10px;margin-right:3px}
+.late{color:var(--coral);font-weight:800}
+.tick{width:44px;height:44px;border-radius:12px;border:3px solid var(--ink);background:none;display:grid;place-items:center;justify-self:center;padding:0}
+.tick svg{width:24px;height:24px;stroke:var(--card);stroke-width:4;fill:none;opacity:0}
+.tick.on{background:var(--ink)}.tick.on svg{opacity:1}
+.jobrow{grid-template-columns:64px minmax(0,1fr)}
+.jobmain{background:none;border:0;padding:0;text-align:left;width:100%}
+.done .ttl{text-decoration:line-through;color:var(--mute)}
+.empty{padding:16px;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:16px}
+.day{display:flex;align-items:baseline;gap:8px;margin:22px 0 8px}
+.day b{font-size:19px;font-weight:900}.day span{color:var(--mute);font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;max-width:190px;text-align:center;padding:10px 4px 12px;color:var(--mute);text-decoration:none;font-weight:800;font-size:14px;min-height:56px}
+nav a svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2}
+nav a[aria-current=page]{color:var(--ink)}
+nav a[aria-current=page] svg{stroke:var(--blue)}
+.fab{position:fixed;right:max(16px,calc(50vw - 364px));bottom:84px;width:60px;height:60px;border-radius:50%;border:0;background:var(--blue);color:var(--bg);font-size:34px;line-height:1;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:6}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:800;display:inline-flex;gap:6px;align-items:center}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--soft)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dow{text-align:center;font-size:13px;color:var(--mute);font-weight:800;padding:4px 0}
+.cell{aspect-ratio:1/1.05;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:800}
+.cell.out{opacity:.4}
+.cell.today{background:var(--band);color:var(--bandink);border-color:transparent}
+.cell[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:-1px}
+.cell .dots{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}
+.cell .dots i{width:7px;height:7px;border-radius:50%}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}
+.calhead b{font-size:22px;font-weight:900}
+.ibtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:900}
+.btn{border:0;border-radius:12px;padding:10px 18px;min-height:44px;font-weight:800;background:var(--soft);color:var(--ink)}
+.btn.pri{background:var(--blue);color:var(--bg)}
+.btn.del{background:none;color:var(--coral);border:2px solid var(--coral)}
+.btn.del.sure{background:var(--coral);color:#fff}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.scrim.open{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px 28px}
+@media(min-width:620px){.scrim{align-items:center}.sheet{border-radius:20px}}
+.sheet h2{margin-top:0}
+label{display:block;font-weight:800;margin:14px 0 6px}
+input[type=text],input[type=date],input[type=time],select,textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);min-height:44px}
+textarea{min-height:70px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;border-radius:9px;min-height:40px;font-weight:800;background:none}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.check{display:flex;gap:10px;align-items:center;font-weight:800;margin-top:14px}
+.check input{width:22px;height:22px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;justify-content:space-between}
+.acts div{display:flex;gap:10px}
+.toast{position:fixed;left:50%;bottom:156px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:14px;display:none;gap:12px;align-items:center;z-index:30;max-width:92vw;font-weight:700}
+.toast.show{display:flex}
+.toast button{background:var(--band);color:#1d1a14;border:0;border-radius:10px;padding:6px 12px;font-weight:900;min-height:36px}
+.mem{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+.mem:first-child{border-top:0}
+.mem .nm{flex:1;font-weight:800;font-size:17px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid transparent}
+.sw[aria-pressed=true]{border-color:var(--ink)}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+.money{background:var(--band);color:#1d1a14;border-radius:999px;padding:1px 9px;font-weight:900;white-space:nowrap}
+.owed{font-weight:900;font-size:18px;white-space:nowrap}
+.banner{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:15px}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.5}}}
+
+header{padding-top:max(18px,env(safe-area-inset-top))}
+.join{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 20px 40px;background:var(--band);color:#1d1a14;text-align:center}
+.join img{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.join h1{margin:18px 0 6px}
+.join p{max-width:340px;margin:6px auto}
+.dots4{display:flex;gap:12px;justify-content:center;margin:22px 0}
+.dots4 i{width:16px;height:16px;border-radius:50%;border:3px solid #1d1a14}
+.dots4 i.f{background:#1d1a14}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center}
+.pad button{width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.75);font-size:30px;font-weight:800;color:#1d1a14}
+.pad button:active{background:#fff}
+.pad .blank{visibility:hidden}
+.err{color:#9b1c0c;font-weight:800;min-height:24px}
+.who{display:grid;gap:10px;margin-top:16px;width:100%;max-width:340px}
+.who button{display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;border:0;background:#fff;font-weight:800;font-size:18px;min-height:56px;color:#1d1a14}
+.tip{background:rgba(255,255,255,.7);border-radius:14px;padding:12px 14px;margin-top:22px;max-width:360px;font-size:15px;text-align:left}
+nav{padding-bottom:max(0px,env(safe-area-inset-bottom))}
+.offline{background:var(--coral);color:#fff;text-align:center;font-size:14px;font-weight:800;padding:4px;display:none}
+.offline.show{display:block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button></div>
+
+<script>
+{
+const API='https://dshcwvuenneqkjoauaod.supabase.co/rest/v1/rpc/';
+const KEY='sb_publishable_cTlmDMDPNTy7UMTVYT9S4A_JF5XbCrD';
+const VAPID='BNWI3bHOL5dXARl7XctnhGJlpS7btAgchmRfJOGy1WqcARJ4dq6z0Rl3ZeVm2YwEJSCV_iOLZGecpzW7oJPW0Lo';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const short=s=>{const d=parse(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()].slice(0,3)};
+const rel=s=>{const t=today();if(s===t)return'Today';if(s===addDays(t,1))return'Tomorrow';if(s===addDays(t,-1))return'Yesterday';return short(s)};
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const COLORS=['#e4572e','#1d6fa3','#f0a202','#7b4bb7','#2a9d8f','#d6336c','#5c6b73','#8a5a2b'];
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const gbp=n=>'£'+(Math.round(Number(n)*100)/100).toFixed(2);
+const standalone=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+
+const S={token:ls.get('fp-token'),me:null,members:[],events:[],jobs:[],earnings:[],push:false,loaded:false,
+  view:'today',calMonth:today().slice(0,7),calSel:today(),jobFilter:'all',pin:'',pinErr:'',offline:false};
+
+async function rpc(fn,args){
+  const r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  const t=await r.text();
+  if(!r.ok){let m=t;try{m=JSON.parse(t).message||t}catch(e){}const err=new Error(m);err.status=r.status;throw err}
+  return t?JSON.parse(t):null;
+}
+const call=(fn,args)=>rpc(fn,{p_token:S.token,...args});
+
+const mem=id=>S.members.find(m=>m.id===id);
+const memName=id=>mem(id)?.name||'Someone';
+const memColor=id=>mem(id)?.color||'#999';
+const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase()||'?');
+
+/* ---------- events ---------- */
+function occursOn(ev,d){
+  if(!ev.date||d<ev.date)return false;
+  const r=ev.rep||'none';
+  if(r==='none')return d===ev.date;
+  const a=parse(ev.date),b=parse(d);
+  if(r==='weekly')return daysBetween(ev.date,d)%7===0;
+  if(r==='fortnightly')return daysBetween(ev.date,d)%14===0;
+  if(r==='monthly')return a.getDate()===b.getDate();
+  if(r==='yearly')return a.getDate()===b.getDate()&&a.getMonth()===b.getMonth();
+  return false;
+}
+const eventsOn=d=>S.events.filter(e=>occursOn(e,d)).sort((x,y)=>(x.all_day?'':x.start_t||'99').localeCompare(y.all_day?'':y.start_t||'99'));
+const repLabel={weekly:'Every week',fortnightly:'Every 2 weeks',monthly:'Every month',yearly:'Every year',daily:'Every day'};
+const remLabel={0:'No reminder',10:'10 minutes before',15:'15 minutes before',30:'30 minutes before',60:'1 hour before',120:'2 hours before',1440:'The day before'};
+
+function eventRow(e){
+  const who=(e.who||[]).filter(mem);
+  const time=e.all_day||!e.start_t?'<span class="time">All day</span>':`<span class="time">${esc(e.start_t)}${e.end_t?`<small>to ${esc(e.end_t)}</small>`:''}</span>`;
+  const w=who.length?who.map(id=>`<span><span class="dot" style="background:${esc(memColor(id))}"></span>${esc(memName(id))}</span>`).join(''):'<span>Everyone</span>';
+  return `<button class="row" type="button" data-ev="${esc(e.id)}">${time}<span><span class="ttl">${esc(e.title)}</span><span class="meta">${w}${e.rep&&e.rep!=='none'?`<span>↻ ${repLabel[e.rep]||''}</span>`:''}${e.notes?`<span>${esc(e.notes)}</span>`:''}</span></span></button>`;
+}
+
+/* ---------- jobs ---------- */
+const openJobs=()=>S.jobs.filter(j=>!j.done);
+function jobRow(j,showDue){
+  const t=today(),late=!j.done&&j.due<t;
+  const who=j.who&&mem(j.who)?`<span><span class="dot" style="background:${esc(memColor(j.who))}"></span>${esc(memName(j.who))}</span>`:'<span>Anyone</span>';
+  const due=showDue||late?`<span class="${late?'late':''}">${late?'Overdue · ':''}${esc(rel(j.due))}</span>`:'';
+  const done=j.done?`<span>Done by ${esc(memName(j.done_by))}</span>`:(j.last_done_by&&j.rep!=='none'?`<span>Last done by ${esc(memName(j.last_done_by))}</span>`:'');
+  return `<div class="row jobrow ${j.done?'done':''}"><button class="tick ${j.done?'on':''}" type="button" data-tick="${esc(j.id)}" aria-label="${j.done?'Mark not done':'Mark done'}: ${esc(j.title)}"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></button><button class="jobmain" type="button" data-job="${esc(j.id)}"><span class="ttl">${esc(j.title)}</span><span class="meta">${Number(j.reward)>0?`<span class="money">${esc(gbp(j.reward))}</span>`:''}${who}${due}${j.rep&&j.rep!=='none'?`<span>↻ ${repLabel[j.rep]||''}</span>`:''}${done}</span></button></div>`;
+}
+const list=(rows,emptyMsg)=>rows.length?`<div class="list">${rows.join('')}</div>`:`<p class="empty">${emptyMsg}</p>`;
+
+/* ---------- views ---------- */
+function vToday(){
+  const t=today(),d=parse(t);
+  const evs=eventsOn(t);
+  const late=openJobs().filter(j=>j.due<t).sort((a,b)=>a.due.localeCompare(b.due));
+  const now=openJobs().filter(j=>j.due===t);
+  const me=mem(S.me);
+  const mine=me?[...late,...now].filter(j=>j.who===S.me).length:0;
+  let h=`<h2>${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}</h2>`;
+  if(me)h+=`<p class="note" style="margin-top:-4px">${mine?`${esc(me.name)}, you have ${mine} job${mine>1?'s':''} to do today.`:`Nothing on your list today, ${esc(me.name)}.`}</p>`;
+  if(!S.push&&me&&'PushManager' in window)h+=`<div class="banner">Want a reminder for your jobs and events? <button class="btn pri" type="button" data-push="on" style="margin-top:8px">Turn on notifications</button></div>`;
+  h+=`<h3>On today</h3>`+list(evs.map(eventRow),'Nothing in the calendar today.');
+  h+=`<h3>Jobs for today</h3>`+list([...late,...now].map(j=>jobRow(j,false)),'No jobs due today — tap + to add one.');
+  h+=`<h2>Coming up</h2>`;
+  let any=false;
+  for(let i=1;i<=7;i++){
+    const ds=addDays(t,i),e=eventsOn(ds),j=openJobs().filter(x=>x.due===ds);
+    if(!e.length&&!j.length)continue;any=true;
+    h+=`<div class="day"><b>${esc(rel(ds))}</b><span>${i>1?'':esc(short(ds))}</span></div>`+list([...e.map(eventRow),...j.map(x=>jobRow(x,false))],'');
+  }
+  if(!any)h+=`<p class="empty">The next week is clear.</p>`;
+  return h;
+}
+
+function vCalendar(){
+  const [y,m]=S.calMonth.split('-').map(Number);
+  const first=new Date(y,m-1,1),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
+  const t=today();
+  let cells='';
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);const ds=ymd(d);
+    if(i===35&&d.getMonth()!==m-1)break;
+    const evs=eventsOn(ds),jb=openJobs().filter(j=>j.due===ds);
+    const dots=[...evs.map(e=>(e.who&&e.who[0])?memColor(e.who[0]):'var(--blue)'),...jb.map(()=>'var(--coral)')].slice(0,6).map(c=>`<i style="background:${esc(c)}"></i>`).join('');
+    cells+=`<button class="cell ${d.getMonth()!==m-1?'out':''} ${ds===t?'today':''}" type="button" data-day="${ds}" aria-pressed="${ds===S.calSel}" aria-label="${esc(short(ds))}, ${evs.length} events, ${jb.length} jobs">${d.getDate()}<span class="dots">${dots}</span></button>`;
+  }
+  const sel=S.calSel,evs=eventsOn(sel),jb=S.jobs.filter(j=>j.due===sel);
+  return `<div class="calhead"><button class="ibtn" type="button" data-mon="-1" aria-label="Previous month">‹</button><b>${MON[m-1]} ${y}</b><button class="ibtn" type="button" data-mon="1" aria-label="Next month">›</button></div>
+  <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
+  <p class="note">Coloured dots are events (in each person's colour); coral dots are jobs.</p>
+  <div class="day"><b>${esc(rel(sel))}</b><span>${rel(sel)===short(sel)?'':esc(short(sel))}</span></div>
+  ${list([...evs.map(eventRow),...jb.map(j=>jobRow(j,false))],'Nothing on this day.')}
+  <div class="chips"><button class="btn" type="button" data-addon="event">+ Event on this day</button><button class="btn" type="button" data-addon="job">+ Job on this day</button></div>`;
+}
+
+function vJobs(){
+  const t=today(),f=S.jobFilter;
+  const pick=j=>f==='all'||(f==='anyone'?!j.who||!mem(j.who):j.who===f);
+  const open=openJobs().filter(pick).sort((a,b)=>a.due.localeCompare(b.due));
+  const chip=(v,label,c)=>`<button class="chip" type="button" data-jf="${esc(v)}" aria-pressed="${f===v}">${c?`<span class="dot" style="background:${esc(c)}"></span>`:''}${esc(label)}</button>`;
+  let h=`<h2>Jobs</h2><div class="chips">${chip('all','Everyone')}${S.members.map(m=>chip(m.id,m.name,m.color)).join('')}${chip('anyone','Anyone')}</div>`;
+  const wk=addDays(t,7);
+  const groups=[['Overdue',open.filter(j=>j.due<t)],['Today',open.filter(j=>j.due===t)],['Tomorrow',open.filter(j=>j.due===addDays(t,1))],['This week',open.filter(j=>j.due>addDays(t,1)&&j.due<=wk)],['Later',open.filter(j=>j.due>wk)]];
+  let any=false;
+  for(const[g,js]of groups){if(!js.length)continue;any=true;h+=`<h3${g==='Overdue'?' class="late"':''}>${g}</h3>`+list(js.map(j=>jobRow(j,g==='This week'||g==='Later')),'')}
+  if(!any)h+=`<p class="empty">No jobs waiting${f!=='all'?' for this person':''}. Tap + to add one.</p>`;
+  const done=S.jobs.filter(j=>j.done&&pick(j)&&(j.done_at||'')>=addDays(t,-7)).sort((a,b)=>(b.done_at||'').localeCompare(a.done_at||''));
+  if(done.length)h+=`<h3>Done in the last week</h3>`+list(done.map(j=>jobRow(j,true)),'');
+  return h;
+}
+
+function moneyRows(){
+  const owed=S.members.map(m=>{const e=S.earnings.filter(x=>x.who===m.id&&!x.paid);return{m,e,t:e.reduce((a,x)=>a+(Number(x.amount)||0),0)}}).filter(x=>x.e.length);
+  if(!owed.length)return '<p class="empty">Nothing owed. Add a £ amount to a job and whoever ticks it off earns it.</p>';
+  return `<div class="list">${owed.map(o=>`<div class="mem"><span class="av" style="background:${esc(o.m.color)}">${initial(o.m.name)}</span><span class="nm">${esc(o.m.name)}<span class="meta">${o.e.length} job${o.e.length>1?'s':''}: ${o.e.slice(-3).map(x=>esc(x.title)).join(', ')}${o.e.length>3?'…':''}</span></span><span class="owed">${esc(gbp(o.t))}</span><button class="btn" type="button" data-paid="${esc(o.m.id)}">Paid</button></div>`).join('')}</div>`;
+}
+
+function vFamily(){
+  const rows=S.members.map(m=>`<div class="mem"><span class="av" style="background:${esc(m.color)}">${initial(m.name)}</span><span class="nm">${esc(m.name)}${m.id===S.me?' <span class="note">(this phone)</span>':''}</span><button class="btn" type="button" data-editmem="${esc(m.id)}">Edit</button></div>`);
+  const pushOk='PushManager' in window&&'serviceWorker' in navigator;
+  return `<h2>Pocket money</h2>${moneyRows()}
+  <h2>Family</h2>${rows.length?`<div class="list">${rows.join('')}</div>`:`<p class="empty">Add each person in the family so you can give them jobs and put them on events.</p>`}
+  <div class="chips"><button class="btn pri" type="button" id="addMem">+ Add a person</button></div>
+  <h3>Who's using this phone?</h3><div class="chips">${S.members.map(m=>`<button class="chip" type="button" data-iam="${esc(m.id)}" aria-pressed="${m.id===S.me}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join('')||'<span class="note">Add people first.</span>'}</div>
+  <h3>Notifications</h3>
+  ${!pushOk?`<p class="note">${isIOS&&!standalone()?'On iPhone, notifications work once the app is on your Home Screen: in Safari tap Share, then Add to Home Screen, and open it from there.':'This phone doesn\'t support notifications from this app.'}</p>`
+   :S.push?`<p class="note">Notifications are on for this phone: a morning summary at 7:30, a nudge at 6pm for jobs still to do, event reminders, and when someone gives you a job.</p><div class="chips"><button class="btn" type="button" data-push="test">Send a test</button><button class="btn" type="button" data-push="off">Turn off</button></div>`
+   :`<div class="chips"><button class="btn pri" type="button" data-push="on">Turn on notifications</button></div>`}
+  <h3>Family PIN</h3><div class="chips"><button class="btn" type="button" id="chgPin">Change PIN</button><button class="btn" type="button" id="signOut">Sign this phone out</button></div>
+  <div class="banner"><b>Adding someone's phone:</b> send them the link on WhatsApp. They open it in Safari, tap Share → <b>Add to Home Screen</b>, open the new Family icon, enter the family PIN and tap their name.</div>`;
+}
+
+/* ---------- screens ---------- */
+function joinScreen(){
+  const dots=Array.from({length:6},(_,i)=>`<i class="${i<S.pin.length?'f':''}"></i>`).join('');
+  const keys=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button type="button" data-key="${k}" aria-label="${k==='⌫'?'Delete':k}">${k}</button>`:'<button class="blank" type="button" tabindex="-1"></button>').join('');
+  const tip=isIOS&&!standalone()?`<div class="tip"><b>Tip:</b> first tap Share at the bottom of Safari, then <b>Add to Home Screen</b>. Open the Family icon and enter the PIN there — that's how notifications work on iPhone.</div>`:'';
+  return `<div class="join"><img src="apple-touch-icon.png" alt=""><h1>Family Planner</h1><p>Enter the family PIN</p><div class="dots4" aria-label="${S.pin.length} digits entered">${dots}</div><div class="err" role="alert">${esc(S.pinErr)}</div><div class="pad">${keys}</div>${tip}</div>`;
+}
+function whoScreen(){
+  return `<div class="join"><img src="apple-touch-icon.png" alt=""><h1>Who are you?</h1><p>Tap your name. This phone will remember you.</p>
+  <div class="who">${S.members.map(m=>`<button type="button" data-iam="${esc(m.id)}"><span class="av" style="background:${esc(m.color)}">${initial(m.name)}</span>${esc(m.name)}</button>`).join('')}
+  <button type="button" id="addMem" style="justify-content:center">+ Add someone new</button></div></div>`;
+}
+const NAV=`<nav aria-label="Sections">
+  <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Today</a>
+  <a href="#calendar" data-v="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</a>
+  <a href="#jobs" data-v="jobs"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg>Jobs</a>
+  <a href="#family" data-v="family"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M2.5 20c.5-4 3.3-6 6.5-6s6 2 6.5 6M15 14.5c3 0 5.5 1.5 6 5.5"/></svg>Family</a>
+</nav>`;
+
+function render(){
+  const app=$('#app');
+  if(!S.token){app.innerHTML=joinScreen();return}
+  if(!S.loaded){app.innerHTML='<div class="join"><img src="apple-touch-icon.png" alt=""><p>Loading…</p></div>';return}
+  if(!S.me&&S.members.length){app.innerHTML=whoScreen();return}
+  const d=parse(today()),me=mem(S.me);
+  const views={today:vToday,calendar:vCalendar,jobs:vJobs,family:vFamily};
+  const firstRun=!S.members.length?'<div class="banner">Welcome! Start by adding everyone in the family — tap <b>+ Add a person</b> below.</div>':'';
+  const y=window.scrollY;
+  app.innerHTML=`<div class="offline ${S.offline?'show':''}">Offline — showing the last saved copy</div>
+  <header><div class="wrap"><div class="hrow"><div><h1>Family planner</h1><div class="sub">${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}</div></div>
+  <a class="me" href="#family" style="text-decoration:none"><span class="av" style="background:${me?esc(me.color):'#888'}">${me?initial(me.name):'?'}</span><span>${me?esc(me.name):"Who's this?"}</span></a></div></div></header>
+  <main class="wrap">${firstRun}${(S.members.length?views[S.view]:vFamily)()}</main>
+  <button class="fab" id="fab" type="button" aria-label="Add event or job">+</button>${NAV}`;
+  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===S.view)a.setAttribute('aria-current','page')});
+  window.scrollTo(0,y);
+}
+
+/* ---------- data ---------- */
+function applyState(st){
+  S.me=st.me||null;S.push=!!st.push;S.members=st.members||[];S.events=st.events||[];S.jobs=st.jobs||[];S.earnings=st.earnings||[];
+  S.loaded=true;S.offline=false;
+  ls.set('fp-cache',JSON.stringify(st));
+}
+let loading=false;
+async function load(){
+  if(!S.token||loading)return;loading=true;
+  try{applyState(await call('family_state'));}
+  catch(e){
+    if(/not_signed_in/.test(e.message)){signedOut();return}
+    S.offline=true;
+    if(!S.loaded){const c=ls.get('fp-cache');if(c){try{applyState(JSON.parse(c));S.offline=true}catch(x){}}}
+  }finally{loading=false}
+  if(!sheetState)render();
+}
+function signedOut(){S.token=null;ls.set('fp-token',null);ls.set('fp-cache',null);S.loaded=false;S.pin='';S.pinErr='';render()}
+async function act(fn,args,okMsg,undo){
+  try{const r=await call(fn,args);await load();if(okMsg)toast(okMsg,undo);return r??true}
+  catch(e){toast(/not_signed_in/.test(e.message)?'Please sign in again':"Couldn't save — check your signal and try again.");if(/not_signed_in/.test(e.message))signedOut();return false}
+}
+
+async function submitPin(){
+  const pin=S.pin;
+  try{
+    const tok=await rpc('family_join',{p_pin:pin});
+    if(!tok){S.pin='';S.pinErr='That PIN isn\'t right — try again.';render();return}
+    S.token=tok;ls.set('fp-token',tok);S.pin='';S.pinErr='';render();await load();
+  }catch(e){S.pin='';S.pinErr=/too_many/.test(e.message)?'Too many tries — wait 15 minutes.':'Can\'t connect — check your signal.';render()}
+}
+
+/* ---------- jobs: tick ---------- */
+const clean=o=>JSON.parse(JSON.stringify(o));
+async function tick(id){
+  const j=S.jobs.find(x=>x.id===id);if(!j)return;
+  const r=await act('family_tick',{p_job:id,p_member:S.me});
+  if(!r||r===true)return;
+  const nj=S.jobs.find(x=>x.id===id);
+  let msg=j.done?'Marked not done':(nj&&!nj.done?`Done! Next due ${rel(nj.due)}.`:'Done!');
+  if(r.earning_id)msg+=` ${memName(r.earner)} earned ${gbp(j.reward)}.`;
+  toast(msg,async()=>{await act('family_save',{p_kind:'job',p_data:r.before});if(r.earning_id)await act('family_delete',{p_kind:'earning',p_id:r.earning_id})});
+}
+
+/* ---------- sheet (add / edit) ---------- */
+let sheetState=null;
+function openSheet(kind,item,date){
+  sheetState={kind,item:item?clean(item):null,date:date||today(),delArm:false};
+  drawSheet();$('#scrim').classList.add('open');
+}
+function closeSheet(){$('#scrim').classList.remove('open');sheetState=null;render()}
+const acts=id=>`<div class="acts">${id?`<button type="button" class="btn del ${sheetState.delArm?'sure':''}" id="del">${sheetState.delArm?'Tap again to delete':'Delete'}</button>`:'<span></span>'}<div><button type="button" class="btn" id="cancel">Cancel</button><button type="submit" class="btn pri">Save</button></div></div>`;
+function drawSheet(){
+  const st=sheetState,k=st.kind,it=st.item||{};
+  if(k==='pin'){
+    $('#sheet').innerHTML=`<h2 id="shTitle">Change family PIN</h2><form id="form"><label for="fOld">Current PIN</label><input id="fOld" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+    <label for="fNew">New PIN (4 to 8 numbers)</label><input id="fNew" type="password" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{4,8}" required>
+    <p class="note">Phones already signed in stay signed in. Tell the family the new PIN for any new phones.</p>${acts(null)}</form>`;return;
+  }
+  if(k==='member'){
+    const c=it.color||COLORS[S.members.length%COLORS.length];
+    $('#sheet').innerHTML=`<h2 id="shTitle">${it.id?'Edit person':'Add a person'}</h2><form id="form">
+    <label for="fTitle">Name</label><input id="fTitle" type="text" required maxlength="40" value="${esc(it.name||'')}" autocomplete="off">
+    <label>Colour</label><div class="swatches">${COLORS.map(x=>`<button type="button" class="sw" data-sw="${x}" style="background:${x}" aria-label="Colour" aria-pressed="${x===c}"></button>`).join('')}</div><input type="hidden" id="fColor" value="${esc(c)}">
+    ${acts(it.id)}</form>`;return;
+  }
+  const isEv=k==='event',d=it.date||it.due||st.date;
+  const whoSel=isEv?(it.who||[]):[];
+  const rem=it.id?(it.remind??30):30;
+  $('#sheet').innerHTML=`<h2 id="shTitle">${it.id?(isEv?'Edit event':'Edit job'):'Add to the planner'}</h2>
+  ${it.id?'':`<div class="seg"><button type="button" data-kind="event" aria-pressed="${isEv}">Event</button><button type="button" data-kind="job" aria-pressed="${!isEv}">Job</button></div>`}
+  <form id="form">
+  <label for="fTitle">${isEv?'What\'s happening?':'What needs doing?'}</label><input id="fTitle" type="text" required maxlength="80" value="${esc(it.title||'')}" placeholder="${isEv?'e.g. Dentist, football, Gran\'s birthday':'e.g. Put the bins out, feed the dog'}" autocomplete="off">
+  <label for="fDate">${isEv?'Date':'Due'}</label><input id="fDate" type="date" required value="${esc(d)}">
+  ${isEv?`<label class="check"><input type="checkbox" id="fAll" ${it.id&&it.all_day?'checked':''}> All day</label>
+  <div id="times"><div class="two"><div><label for="fStart">Starts</label><input id="fStart" type="time" value="${esc(it.start_t||'')}"></div><div><label for="fEnd">Ends</label><input id="fEnd" type="time" value="${esc(it.end_t||'')}"></div></div>
+  <label for="fRem">Reminder</label><select id="fRem">${[0,10,15,30,60,120,1440].map(v=>`<option value="${v}" ${rem===v?'selected':''}>${remLabel[v]}</option>`).join('')}</select></div>
+  <label>Who's involved?</label><div class="chips" id="fWho">${S.members.map(m=>`<button type="button" class="chip" data-who="${esc(m.id)}" aria-pressed="${whoSel.includes(m.id)}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join('')||'<span class="note">Add people on the Family tab.</span>'}</div><p class="note" style="margin-top:-4px">Pick nobody for a whole-family event. Reminders go to the people picked.</p>`
+  :`<label for="fWhoJ">Who's doing it?</label><select id="fWhoJ"><option value="">Anyone</option>${S.members.map(m=>`<option value="${esc(m.id)}" ${it.who===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
+  <label for="fRew">Pocket money reward (optional)</label><input id="fRew" type="text" inputmode="decimal" placeholder="£0.00" value="${Number(it.reward)>0?esc(Number(it.reward).toFixed(2)):''}">`}
+  <label for="fRep">Repeats</label><select id="fRep">${(isEv?['none','weekly','fortnightly','monthly','yearly']:['none','daily','weekly','fortnightly','monthly']).map(r=>`<option value="${r}" ${(it.rep||'none')===r?'selected':''}>${r==='none'?'Doesn\'t repeat':repLabel[r]}</option>`).join('')}</select>
+  <label for="fNotes">Notes</label><textarea id="fNotes" maxlength="400">${esc(it.notes||'')}</textarea>
+  ${acts(it.id)}</form>`;
+  syncTimes();
+}
+function syncTimes(){const a=$('#fAll'),t=$('#times');if(a&&t)t.style.display=a.checked?'none':''}
+
+async function saveSheet(){
+  const st=sheetState,k=st.kind,prev=st.item||{};
+  if(k==='pin'){
+    const o=$('#fOld').value,n=$('#fNew').value;
+    if(!/^\d{4,8}$/.test(n)){toast('New PIN must be 4 to 8 numbers');return}
+    try{await call('family_set_pin',{p_old:o,p_new:n});closeSheet();toast('PIN changed')}catch(e){toast(/wrong_pin/.test(e.message)?'Current PIN isn\'t right':'Couldn\'t change the PIN')}
+    return;
+  }
+  const title=$('#fTitle').value.trim();if(!title){$('#fTitle').focus();return}
+  let data;
+  if(k==='member')data={id:prev.id,name:title,color:$('#fColor').value};
+  else if(k==='event'){const all=$('#fAll').checked||!$('#fStart').value;
+    data={id:prev.id,title,date:$('#fDate').value||today(),all_day:all,start_t:all?null:$('#fStart').value,end_t:all?null:($('#fEnd').value||null),
+      who:[...document.querySelectorAll('#fWho [aria-pressed=true]')].map(b=>b.dataset.who),rep:$('#fRep').value,remind:Number($('#fRem').value),notes:$('#fNotes').value.trim()}}
+  else{const rw=parseFloat(String($('#fRew').value).replace(/[£,\s]/g,''));
+    data={...prev,title,due:$('#fDate').value||today(),who:$('#fWhoJ').value||null,rep:$('#fRep').value,reward:rw>0?Math.round(rw*100)/100:0,notes:$('#fNotes').value.trim()}}
+  const id=await act('family_save',{p_kind:k,p_data:data});
+  if(!id)return;
+  if(k==='member'&&!S.me)await act('family_set_me',{p_member:id});
+  sheetState=null;$('#scrim').classList.remove('open');render();toast(prev.id?'Saved':'Added');
+}
+async function delSheet(){
+  const st=sheetState;if(!st.delArm){st.delArm=true;drawSheet();return}
+  const k=st.kind,before=clean(st.item);
+  sheetState=null;$('#scrim').classList.remove('open');
+  await act('family_delete',{p_kind:k,p_id:before.id},'Deleted',k==='member'?null:()=>act('family_save',{p_kind:k,p_data:before}));
+}
+
+/* ---------- notifications ---------- */
+function b64ToU8(s){const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushOn(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast(isIOS?'Add the app to your Home Screen first, then open it from there.':'Notifications aren\'t supported here.');return}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('Notifications are blocked — allow them in Settings → Notifications → Family.');return}
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID)});
+    const j=sub.toJSON();
+    await call('family_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});
+    await call('family_test_push');
+    await load();toast('Notifications on — a test is on its way.');
+  }catch(e){toast("Couldn't turn on notifications. Try again in a moment.")}
+}
+async function pushOff(){
+  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  await act('family_push_unsub',{},'Notifications off');
+}
+
+/* ---------- toast ---------- */
+let tTimer,undoFn=null;
+function toast(msg,undo){
+  $('#toastMsg').textContent=msg;undoFn=undo||null;$('#toastUndo').style.display=undo?'':'none';
+  $('#toast').classList.add('show');clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').classList.remove('show'),5000);
+}
+$('#toastUndo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toast').classList.remove('show');if(f)f()});
+
+/* ---------- clicks ---------- */
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,a');if(!t)return;
+  const ds=t.dataset;
+  if(ds.key){if(ds.key==='⌫')S.pin=S.pin.slice(0,-1);else if(S.pin.length<6)S.pin+=ds.key;S.pinErr='';render();if(S.pin.length===6)submitPin();return}
+  if(ds.tick){tick(ds.tick);return}
+  if(ds.ev){const ev=S.events.find(x=>x.id===ds.ev);if(ev)openSheet('event',ev);return}
+  if(ds.job){const j=S.jobs.find(x=>x.id===ds.job);if(j)openSheet('job',j);return}
+  if(ds.day){S.calSel=ds.day;render();return}
+  if(ds.mon){const[y,m]=S.calMonth.split('-').map(Number);const d=new Date(y,m-1+Number(ds.mon),1);S.calMonth=ymd(d).slice(0,7);render();return}
+  if(ds.addon){openSheet(ds.addon,null,S.calSel);return}
+  if(ds.jf){S.jobFilter=ds.jf;render();return}
+  if(ds.iam){await act('family_set_me',{p_member:ds.iam},`Hi ${memName(ds.iam)}! This phone is yours now.`);return}
+  if(ds.paid){const total=S.earnings.filter(x=>x.who===ds.paid&&!x.paid).reduce((a,x)=>a+Number(x.amount),0);const ids=await act('family_pay',{p_member:ds.paid});if(Array.isArray(ids))toast(`${memName(ds.paid)} paid ${gbp(total)}`,()=>act('family_unpay',{p_ids:ids}));return}
+  if(ds.editmem){const m=mem(ds.editmem);if(m)openSheet('member',m);return}
+  if(ds.push==='on'){pushOn();return}
+  if(ds.push==='off'){pushOff();return}
+  if(ds.push==='test'){act('family_test_push',{},'Test sent — it should arrive within a minute.');return}
+  if(t.id==='addMem'){openSheet('member',null);return}
+  if(t.id==='chgPin'){openSheet('pin',null);return}
+  if(t.id==='signOut'){try{await call('family_sign_out')}catch(x){}signedOut();return}
+  if(t.id==='fab'){openSheet(S.view==='jobs'?'job':'event',null,S.view==='calendar'?S.calSel:today());return}
+  if(!sheetState)return;
+  if(ds.kind){const title=$('#fTitle')?.value||'',date=$('#fDate')?.value;sheetState.kind=ds.kind;sheetState.item=null;sheetState.date=date||sheetState.date;drawSheet();$('#fTitle').value=title;return}
+  if(ds.who){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')==='true'?'false':'true');return}
+  if(ds.sw){document.querySelectorAll('[data-sw]').forEach(b=>b.setAttribute('aria-pressed',b===t));$('#fColor').value=ds.sw;return}
+  if(t.id==='cancel'){closeSheet();return}
+  if(t.id==='del'){delSheet();return}
+});
+document.addEventListener('change',e=>{if(e.target.id==='fAll')syncTimes()});
+document.addEventListener('submit',e=>{e.preventDefault();if(sheetState)saveSheet()});
+$('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&sheetState)closeSheet();
+  if(!S.token&&/^\d$/.test(e.key)&&S.pin.length<6){S.pin+=e.key;S.pinErr='';render();if(S.pin.length===6)submitPin()}
+  if(!S.token&&e.key==='Backspace'){S.pin=S.pin.slice(0,-1);render()}
+});
+
+function route(){const h=location.hash.slice(1);S.view=['today','calendar','jobs','family'].includes(h)?h:'today';if(sheetState){sheetState=null;$('#scrim').classList.remove('open')}render();try{window.scrollTo(0,0)}catch(e){}}
+window.addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});
+setInterval(()=>{if(document.visibilityState==='visible'&&!sheetState)load()},20000);
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+route();
+if(S.token){const c=ls.get('fp-cache');if(c){try{applyState(JSON.parse(c))}catch(x){}}render();load()}
+}
+</script>
+</body>
+</html>
