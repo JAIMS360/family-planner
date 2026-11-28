@@ -151,6 +151,7 @@ nav{padding-bottom:max(0px,env(safe-area-inset-bottom))}
 const API='https://dshcwvuenneqkjoauaod.supabase.co/rest/v1/rpc/';
 const KEY='sb_publishable_cTlmDMDPNTy7UMTVYT9S4A_JF5XbCrD';
 const ICS='https://dshcwvuenneqkjoauaod.supabase.co/functions/v1/family-ics?e=';
+const feedUrl=()=>'webcal://dshcwvuenneqkjoauaod.supabase.co/functions/v1/family-ics?feed='+encodeURIComponent(S.feed||'');
 const VAPID='BNWI3bHOL5dXARl7XctnhGJlpS7btAgchmRfJOGy1WqcARJ4dq6z0Rl3ZeVm2YwEJSCV_iOLZGecpzW7oJPW0Lo';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -171,7 +172,7 @@ const gbp=n=>'£'+(Math.round(Number(n)*100)/100).toFixed(2);
 const standalone=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
 
-const S={token:ls.get('fp-token'),me:null,parent:false,members:[],events:[],jobs:[],earnings:[],push:false,loaded:false,
+const S={token:ls.get('fp-token'),me:null,parent:false,feed:null,members:[],events:[],jobs:[],earnings:[],push:false,loaded:false,
   view:'today',calMonth:today().slice(0,7),calSel:today(),jobFilter:'all',pin:'',pinErr:'',offline:false};
 
 async function rpc(fn,args){
@@ -232,6 +233,7 @@ function vToday(){
   let h=`<h2>${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}</h2>`;
   if(me)h+=`<p class="note" style="margin-top:-4px">${mine?`${esc(me.name)}, you have ${mine} job${mine>1?'s':''} to do today.`:`Nothing on your list today, ${esc(me.name)}.`}</p>`;
   if(!S.push&&me&&'PushManager' in window)h+=`<div class="banner">Want a reminder for your jobs and events? <button class="btn pri" type="button" data-push="on" style="margin-top:8px">Turn on notifications</button></div>`;
+  if(S.feed&&!ls.get('fp-cal'))h+=`<div class="banner">Put the family calendar and jobs in your iPhone Calendar app <a class="btn cal" href="${esc(feedUrl())}" data-calsub="1">Add family calendar to this iPhone</a></div>`;
   h+=`<h3>On today</h3>`+list(evs.map(eventRow),'Nothing in the calendar today.');
   h+=`<h3>Jobs for today</h3>`+list([...late,...now].map(j=>jobRow(j,false)),'No jobs due today — tap + to add one.');
   h+=`<h2>Coming up</h2>`;
@@ -295,6 +297,7 @@ function vFamily(){
   <h2>Family</h2>${rows.length?`<div class="list">${rows.join('')}</div>`:`<p class="empty">Add each person in the family so you can give them jobs and put them on events.</p>`}
   ${S.parent?'<div class="chips"><button class="btn pri" type="button" id="addMem">+ Add a person</button></div>':''}
   <h3>Who's using this phone?</h3><div class="chips">${S.members.map(m=>`<button class="chip" type="button" data-iam="${esc(m.id)}" aria-pressed="${m.id===S.me}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join('')||'<span class="note">Add people first.</span>'}</div>
+  <h3>iPhone calendar</h3>${S.feed?`<a class="btn cal" href="${esc(feedUrl())}" data-calsub="1">Add family calendar to this iPhone</a><p class="note">Do this once on each phone. Every family event and every job (on the day it needs doing by) then shows in the phone's own Calendar app, in a calendar called <b>Family</b>, and keeps itself up to date. Tap <b>Subscribe</b>, then <b>Add</b>.</p>`:''}
   <h3>Notifications</h3>
   ${!pushOk?`<p class="note">${isIOS&&!standalone()?'On iPhone, notifications work once the app is on your Home Screen: in Safari tap Share, then Add to Home Screen, and open it from there.':'This phone doesn\'t support notifications from this app.'}</p>`
    :S.push?`<p class="note">Notifications are on for this phone: a morning summary at 7:30, a nudge at 6pm for jobs still to do, event reminders, and when someone gives you a job.</p><div class="chips"><button class="btn" type="button" data-push="test">Send a test</button><button class="btn" type="button" data-push="off">Turn off</button></div>`
@@ -342,7 +345,7 @@ function render(){
 
 /* ---------- data ---------- */
 function applyState(st){
-  S.me=st.me||null;S.parent=!!st.parent;S.push=!!st.push;S.members=st.members||[];S.events=st.events||[];S.jobs=st.jobs||[];S.earnings=st.earnings||[];
+  S.me=st.me||null;S.parent=!!st.parent;S.feed=st.feed||null;S.push=!!st.push;S.members=st.members||[];S.events=st.events||[];S.jobs=st.jobs||[];S.earnings=st.earnings||[];
   S.loaded=true;S.offline=false;
   ls.set('fp-cache',JSON.stringify(st));
 }
@@ -417,7 +420,7 @@ function drawSheet(){
   ${it.id||!S.parent?'':`<div class="seg"><button type="button" data-kind="event" aria-pressed="${isEv}">Event</button><button type="button" data-kind="job" aria-pressed="${!isEv}">Job</button></div>`}
   <form id="form">
   <label for="fTitle">${isEv?'What\'s happening?':'What needs doing?'}</label><input id="fTitle" type="text" required maxlength="80" value="${esc(it.title||'')}" placeholder="${isEv?'e.g. Dentist, football, Gran\'s birthday':'e.g. Put the bins out, feed the dog'}" autocomplete="off">
-  <label for="fDate">${isEv?'Date':'Due'}</label><input id="fDate" type="date" required value="${esc(d)}">
+  <label for="fDate">${isEv?'Date':'Needs doing by'}</label><input id="fDate" type="date" required value="${esc(d)}">
   ${isEv?`<label class="check"><input type="checkbox" id="fAll" ${it.id&&it.all_day?'checked':''}> All day</label>
   <div id="times"><div class="two"><div><label for="fStart">Starts</label><input id="fStart" type="time" value="${esc(it.start_t||'')}"></div><div><label for="fEnd">Ends</label><input id="fEnd" type="time" value="${esc(it.end_t||'')}"></div></div>
   <label for="fRem">Reminder</label><select id="fRem">${[0,10,15,30,60,120,1440].map(v=>`<option value="${v}" ${rem===v?'selected':''}>${remLabel[v]}</option>`).join('')}</select></div>
@@ -426,7 +429,6 @@ function drawSheet(){
   <label for="fRew">Pocket money reward (optional)</label><input id="fRew" type="text" inputmode="decimal" placeholder="£0.00" value="${Number(it.reward)>0?esc(Number(it.reward).toFixed(2)):''}">`}
   <label for="fRep">Repeats</label><select id="fRep">${(isEv?['none','weekly','fortnightly','monthly','yearly']:['none','daily','weekly','fortnightly','monthly']).map(r=>`<option value="${r}" ${(it.rep||'none')===r?'selected':''}>${r==='none'?'Doesn\'t repeat':repLabel[r]}</option>`).join('')}</select>
   <label for="fNotes">Notes</label><textarea id="fNotes" maxlength="400">${esc(it.notes||'')}</textarea>
-  ${isEv&&it.id?`<a class="btn cal" href="${ICS+encodeURIComponent(it.id)}">Add to my iPhone calendar</a><p class="note">Opens your phone's calendar with the date, time, repeat and reminder filled in — tap Add. If you change the event later, add it again.</p>`:''}
   ${acts(it.id)}</form>`;
   syncTimes();
 }
@@ -456,7 +458,7 @@ async function saveSheet(){
   if(!id)return;
   if(k==='member'&&!S.me)await act('family_set_me',{p_member:id});
   sheetState=null;$('#scrim').classList.remove('open');render();
-  if(k==='event')toast(prev.id?'Saved':'Added',()=>{location.href=ICS+encodeURIComponent(id)},'Add to my calendar');else toast(prev.id?'Saved':'Added');
+  toast(prev.id?'Saved':(k==='event'?'Added — it will show in everyone\'s iPhone calendar':'Added'));
 }
 async function delSheet(){
   const st=sheetState;if(!st.delArm){st.delArm=true;drawSheet();return}
@@ -498,6 +500,7 @@ $('#toastUndo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toa
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,a');if(!t)return;
   const ds=t.dataset;
+  if(ds.calsub){ls.set('fp-cal','1');return}
   if(ds.key){if(ds.key==='OK'){if(S.pin.length>=4)submitPin();return}if(ds.key==='⌫')S.pin=S.pin.slice(0,-1);else if(S.pin.length<8)S.pin+=ds.key;S.pinErr='';render();return}
   if(ds.tick){tick(ds.tick);return}
   if(ds.ev){const ev=S.events.find(x=>x.id===ds.ev);if(ev)openSheet('event',ev);return}
