@@ -126,7 +126,7 @@ header{padding-top:max(18px,env(safe-area-inset-top))}
 .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center}
 .pad button{width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.75);font-size:30px;font-weight:800;color:#1d1a14}
 .pad button:active{background:#fff}
-.pad .blank{visibility:hidden}
+.pad .go{background:#1d4e89;color:#fff;font-size:22px}.pad .go:disabled{opacity:.35}
 .err{color:#9b1c0c;font-weight:800;min-height:24px}
 .who{display:grid;gap:10px;margin-top:16px;width:100%;max-width:340px}
 .who button{display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;border:0;background:#fff;font-weight:800;font-size:18px;min-height:56px;color:#1d1a14}
@@ -299,10 +299,10 @@ function vFamily(){
 
 /* ---------- screens ---------- */
 function joinScreen(){
-  const dots=Array.from({length:6},(_,i)=>`<i class="${i<S.pin.length?'f':''}"></i>`).join('');
-  const keys=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button type="button" data-key="${k}" aria-label="${k==='⌫'?'Delete':k}">${k}</button>`:'<button class="blank" type="button" tabindex="-1"></button>').join('');
+  const dots=Array.from({length:Math.max(4,S.pin.length)},(_,i)=>`<i class="${i<S.pin.length?'f':''}"></i>`).join('');
+  const keys=['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>`<button type="button" data-key="${k}" aria-label="${k==='⌫'?'Delete':k==='OK'?'Enter PIN':k}" ${k==='OK'?`class="go" ${S.pin.length<4?'disabled':''}`:''}>${k}</button>`).join('');
   const tip=isIOS&&!standalone()?`<div class="tip"><b>Tip:</b> first tap Share at the bottom of Safari, then <b>Add to Home Screen</b>. Open the Family icon and enter the PIN there — that's how notifications work on iPhone.</div>`:'';
-  return `<div class="join"><img src="apple-touch-icon.png" alt=""><h1>Family Planner</h1><p>Enter the family PIN</p><div class="dots4" aria-label="${S.pin.length} digits entered">${dots}</div><div class="err" role="alert">${esc(S.pinErr)}</div><div class="pad">${keys}</div>${tip}</div>`;
+  return `<div class="join"><img src="apple-touch-icon.png" alt=""><h1>Family Planner</h1><p>Enter the family PIN, then tap OK</p><div class="dots4" aria-label="${S.pin.length} digits entered">${dots}</div><div class="err" role="alert">${esc(S.pinErr)}</div><div class="pad">${keys}</div>${tip}</div>`;
 }
 function whoScreen(){
   return `<div class="join"><img src="apple-touch-icon.png" alt=""><h1>Who are you?</h1><p>Tap your name. This phone will remember you.</p>
@@ -482,7 +482,7 @@ $('#toastUndo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toa
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,a');if(!t)return;
   const ds=t.dataset;
-  if(ds.key){if(ds.key==='⌫')S.pin=S.pin.slice(0,-1);else if(S.pin.length<6)S.pin+=ds.key;S.pinErr='';render();if(S.pin.length===6)submitPin();return}
+  if(ds.key){if(ds.key==='OK'){if(S.pin.length>=4)submitPin();return}if(ds.key==='⌫')S.pin=S.pin.slice(0,-1);else if(S.pin.length<8)S.pin+=ds.key;S.pinErr='';render();return}
   if(ds.tick){tick(ds.tick);return}
   if(ds.ev){const ev=S.events.find(x=>x.id===ds.ev);if(ev)openSheet('event',ev);return}
   if(ds.job){const j=S.jobs.find(x=>x.id===ds.job);if(j)openSheet('job',j);return}
@@ -512,7 +512,8 @@ document.addEventListener('submit',e=>{e.preventDefault();if(sheetState)saveShee
 $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet()});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&sheetState)closeSheet();
-  if(!S.token&&/^\d$/.test(e.key)&&S.pin.length<6){S.pin+=e.key;S.pinErr='';render();if(S.pin.length===6)submitPin()}
+  if(!S.token&&/^\d$/.test(e.key)&&S.pin.length<8){S.pin+=e.key;S.pinErr='';render()}
+  if(!S.token&&e.key==='Enter'&&S.pin.length>=4)submitPin();
   if(!S.token&&e.key==='Backspace'){S.pin=S.pin.slice(0,-1);render()}
 });
 
