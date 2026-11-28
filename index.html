@@ -189,7 +189,15 @@ const memColor=id=>mem(id)?.color||'#999';
 const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase()||'?');
 
 /* ---------- events ---------- */
+const span=ev=>ev.end_date&&ev.end_date>ev.date?daysBetween(ev.date,ev.end_date):0;
 function occursOn(ev,d){
+  const n=span(ev);
+  if(!n)return startsOn(ev,d);
+  for(let k=0;k<=n;k++)if(startsOn(ev,addDays(d,-k)))return true;
+  return false;
+}
+function dayOf(ev,d){const n=span(ev);for(let k=0;k<=n;k++)if(startsOn(ev,addDays(d,-k)))return k;return 0}
+function startsOn(ev,d){
   if(!ev.date||d<ev.date)return false;
   const r=ev.rep||'none';
   if(r==='none')return d===ev.date;
@@ -204,11 +212,13 @@ const eventsOn=d=>S.events.filter(e=>occursOn(e,d)).sort((x,y)=>(x.all_day?'':x.
 const repLabel={weekly:'Every week',fortnightly:'Every 2 weeks',monthly:'Every month',yearly:'Every year',daily:'Every day'};
 const remLabel={0:'No reminder',10:'10 minutes before',15:'15 minutes before',30:'30 minutes before',60:'1 hour before',120:'2 hours before',1440:'The day before'};
 
-function eventRow(e){
+function eventRow(e,d){
   const who=(e.who||[]).filter(mem);
-  const time=e.all_day||!e.start_t?'<span class="time">All day</span>':`<span class="time">${esc(e.start_t)}${e.end_t?`<small>to ${esc(e.end_t)}</small>`:''}</span>`;
+  const n=span(e),k=d&&n?dayOf(e,d):0;
+  const time=n?`<span class="time">Day ${k+1}<small>of ${n+1}</small></span>`:e.all_day||!e.start_t?'<span class="time">All day</span>':`<span class="time">${esc(e.start_t)}${e.end_t?`<small>to ${esc(e.end_t)}</small>`:''}</span>`;
+  const until=n?`<span>${esc(short(d&&k?addDays(d,-k):e.date))} – ${esc(short(addDays(d&&k?addDays(d,-k):e.date,n)))}</span>`:'';
   const w=who.length?who.map(id=>`<span><span class="dot" style="background:${esc(memColor(id))}"></span>${esc(memName(id))}</span>`).join(''):'<span>Everyone</span>';
-  return `<button class="row" type="button" data-ev="${esc(e.id)}">${time}<span><span class="ttl">${esc(e.title)}</span><span class="meta">${w}${e.rep&&e.rep!=='none'?`<span>↻ ${repLabel[e.rep]||''}</span>`:''}${e.notes?`<span>${esc(e.notes)}</span>`:''}</span></span></button>`;
+  return `<button class="row" type="button" data-ev="${esc(e.id)}">${time}<span><span class="ttl">${esc(e.title)}</span><span class="meta">${w}${until}${e.rep&&e.rep!=='none'?`<span>↻ ${repLabel[e.rep]||''}</span>`:''}${e.notes?`<span>${esc(e.notes)}</span>`:''}</span></span></button>`;
 }
 
 /* ---------- jobs ---------- */
@@ -234,14 +244,14 @@ function vToday(){
   if(me)h+=`<p class="note" style="margin-top:-4px">${mine?`${esc(me.name)}, you have ${mine} job${mine>1?'s':''} to do today.`:`Nothing on your list today, ${esc(me.name)}.`}</p>`;
   if(!S.push&&me&&'PushManager' in window)h+=`<div class="banner">Want a reminder for your jobs and events? <button class="btn pri" type="button" data-push="on" style="margin-top:8px">Turn on notifications</button></div>`;
   if(S.feed&&!ls.get('fp-cal'))h+=`<div class="banner">Put the family calendar and jobs in your iPhone Calendar app <a class="btn cal" href="${esc(feedUrl())}" data-calsub="1">Add family calendar to this iPhone</a></div>`;
-  h+=`<h3>On today</h3>`+list(evs.map(eventRow),'Nothing in the calendar today.');
+  h+=`<h3>On today</h3>`+list(evs.map(e=>eventRow(e,t)),'Nothing in the calendar today.');
   h+=`<h3>Jobs for today</h3>`+list([...late,...now].map(j=>jobRow(j,false)),'No jobs due today — tap + to add one.');
   h+=`<h2>Coming up</h2>`;
   let any=false;
   for(let i=1;i<=7;i++){
     const ds=addDays(t,i),e=eventsOn(ds),j=openJobs().filter(x=>x.due===ds);
     if(!e.length&&!j.length)continue;any=true;
-    h+=`<div class="day"><b>${esc(rel(ds))}</b><span>${i>1?'':esc(short(ds))}</span></div>`+list([...e.map(eventRow),...j.map(x=>jobRow(x,false))],'');
+    h+=`<div class="day"><b>${esc(rel(ds))}</b><span>${i>1?'':esc(short(ds))}</span></div>`+list([...e.map(x=>eventRow(x,ds)),...j.map(x=>jobRow(x,false))],'');
   }
   if(!any)h+=`<p class="empty">The next week is clear.</p>`;
   return h;
@@ -264,7 +274,7 @@ function vCalendar(){
   <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
   <p class="note">Coloured dots are events (in each person's colour); coral dots are jobs.</p>
   <div class="day"><b>${esc(rel(sel))}</b><span>${rel(sel)===short(sel)?'':esc(short(sel))}</span></div>
-  ${list([...evs.map(eventRow),...jb.map(j=>jobRow(j,false))],'Nothing on this day.')}
+  ${list([...evs.map(e=>eventRow(e,sel)),...jb.map(j=>jobRow(j,false))],'Nothing on this day.')}
   <div class="chips"><button class="btn" type="button" data-addon="event">+ Event on this day</button>${S.parent?'<button class="btn" type="button" data-addon="job">+ Job on this day</button>':''}</div>`;
 }
 
@@ -420,9 +430,10 @@ function drawSheet(){
   ${it.id||!S.parent?'':`<div class="seg"><button type="button" data-kind="event" aria-pressed="${isEv}">Event</button><button type="button" data-kind="job" aria-pressed="${!isEv}">Job</button></div>`}
   <form id="form">
   <label for="fTitle">${isEv?'What\'s happening?':'What needs doing?'}</label><input id="fTitle" type="text" required maxlength="80" value="${esc(it.title||'')}" placeholder="${isEv?'e.g. Dentist, football, Gran\'s birthday':'e.g. Put the bins out, feed the dog'}" autocomplete="off">
-  <label for="fDate">${isEv?'Date':'Needs doing by'}</label><input id="fDate" type="date" required value="${esc(d)}">
+  ${isEv?`<div class="two"><div><label for="fDate">Starts</label><input id="fDate" type="date" required value="${esc(d)}"></div><div><label for="fEndD">Ends on <span class="note">(holidays, trips)</span></label><input id="fEndD" type="date" value="${esc(it.end_date||'')}"></div></div>`
+  :`<label for="fDate">Needs doing by</label><input id="fDate" type="date" required value="${esc(d)}">`}
   ${isEv?`<label class="check"><input type="checkbox" id="fAll" ${it.id&&it.all_day?'checked':''}> All day</label>
-  <div id="times"><div class="two"><div><label for="fStart">Starts</label><input id="fStart" type="time" value="${esc(it.start_t||'')}"></div><div><label for="fEnd">Ends</label><input id="fEnd" type="time" value="${esc(it.end_t||'')}"></div></div>
+  <div id="times"><div class="two"><div><label for="fStart">Start time</label><input id="fStart" type="time" value="${esc(it.start_t||'')}"></div><div><label for="fEnd">End time</label><input id="fEnd" type="time" value="${esc(it.end_t||'')}"></div></div>
   <label for="fRem">Reminder</label><select id="fRem">${[0,10,15,30,60,120,1440].map(v=>`<option value="${v}" ${rem===v?'selected':''}>${remLabel[v]}</option>`).join('')}</select></div>
   <label>Who's involved?</label><div class="chips" id="fWho">${S.members.map(m=>`<button type="button" class="chip" data-who="${esc(m.id)}" aria-pressed="${whoSel.includes(m.id)}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join('')||'<span class="note">Add people on the Family tab.</span>'}</div><p class="note" style="margin-top:-4px">Pick nobody for a whole-family event. Reminders go to the people picked.</p>`
   :`<label for="fWhoJ">Who's doing it?</label><select id="fWhoJ"><option value="">Anyone</option>${S.members.map(m=>`<option value="${esc(m.id)}" ${it.who===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
@@ -450,7 +461,9 @@ async function saveSheet(){
   let data;
   if(k==='member')data={id:prev.id,name:title,color:$('#fColor').value,is_parent:$('#fParent').checked};
   else if(k==='event'){const all=$('#fAll').checked||!$('#fStart').value;
-    data={id:prev.id,title,date:$('#fDate').value||today(),all_day:all,start_t:all?null:$('#fStart').value,end_t:all?null:($('#fEnd').value||null),
+    const sd=$('#fDate').value||today(),ed=$('#fEndD').value;
+    if(ed&&ed<sd){toast('The end date is before the start date');return}
+    data={id:prev.id,title,date:sd,end_date:ed&&ed>sd?ed:null,all_day:all,start_t:all?null:$('#fStart').value,end_t:all?null:($('#fEnd').value||null),
       who:[...document.querySelectorAll('#fWho [aria-pressed=true]')].map(b=>b.dataset.who),rep:$('#fRep').value,remind:Number($('#fRem').value),notes:$('#fNotes').value.trim()}}
   else{const rw=parseFloat(String($('#fRew').value).replace(/[£,\s]/g,''));
     data={...prev,title,due:$('#fDate').value||today(),who:$('#fWhoJ').value||null,rep:$('#fRep').value,reward:rw>0?Math.round(rw*100)/100:0,notes:$('#fNotes').value.trim()}}
