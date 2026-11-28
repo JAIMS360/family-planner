@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Family">
 <meta name="theme-color" content="#ffd23f">
+<meta name="color-scheme" content="light only">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -21,12 +22,12 @@
    PICTURE: the working list itself: big hanging times, chunky tick boxes, family colour dots.
    COLOUR and TYPE: sunflower yellow band, deep ink, coral for overdue, each person their own colour; Nunito 900/600.
    LAYOUT: one column, bottom tab bar on phones, max 760px, + button always to hand. */
-:root{color-scheme:light dark;
+:root{color-scheme:light only;
 --bg:light-dark(#fffdf6,#14120d);--ink:light-dark(#1d1a14,#f4efe2);--mute:light-dark(#6d665a,#a89f8d);
 --band:light-dark(#ffd23f,#2a230d);--bandink:light-dark(#1d1a14,#ffd23f);
 --card:light-dark(#ffffff,#1e1b14);--line:light-dark(#ece5d3,#332e22);
 --blue:light-dark(#1d4e89,#7fb2ef);--coral:light-dark(#d9432a,#ff8a70);--soft:light-dark(#fff4c7,#262011)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;font-weight:600;overflow-x:clip;padding-bottom:96px}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -129,6 +130,7 @@ input,select,textarea{font-size:16px!important}
 .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center}
 .pad button{width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.75);font-size:30px;font-weight:800;color:#1d1a14}
 .pad button:active{background:#fff}
+.btn.cal{display:flex;align-items:center;justify-content:center;margin-top:18px;background:var(--band);color:#1d1a14;text-decoration:none}
 .pad .go{background:#1d4e89;color:#fff;font-size:22px}.pad .go:disabled{opacity:.35}
 .err{color:#9b1c0c;font-weight:800;min-height:24px}
 .who{display:grid;gap:10px;margin-top:16px;width:100%;max-width:340px}
@@ -148,6 +150,7 @@ nav{padding-bottom:max(0px,env(safe-area-inset-bottom))}
 {
 const API='https://dshcwvuenneqkjoauaod.supabase.co/rest/v1/rpc/';
 const KEY='sb_publishable_cTlmDMDPNTy7UMTVYT9S4A_JF5XbCrD';
+const ICS='https://dshcwvuenneqkjoauaod.supabase.co/functions/v1/family-ics?e=';
 const VAPID='BNWI3bHOL5dXARl7XctnhGJlpS7btAgchmRfJOGy1WqcARJ4dq6z0Rl3ZeVm2YwEJSCV_iOLZGecpzW7oJPW0Lo';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -168,7 +171,7 @@ const gbp=n=>'£'+(Math.round(Number(n)*100)/100).toFixed(2);
 const standalone=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
 
-const S={token:ls.get('fp-token'),me:null,members:[],events:[],jobs:[],earnings:[],push:false,loaded:false,
+const S={token:ls.get('fp-token'),me:null,parent:false,members:[],events:[],jobs:[],earnings:[],push:false,loaded:false,
   view:'today',calMonth:today().slice(0,7),calSel:today(),jobFilter:'all',pin:'',pinErr:'',offline:false};
 
 async function rpc(fn,args){
@@ -260,7 +263,7 @@ function vCalendar(){
   <p class="note">Coloured dots are events (in each person's colour); coral dots are jobs.</p>
   <div class="day"><b>${esc(rel(sel))}</b><span>${rel(sel)===short(sel)?'':esc(short(sel))}</span></div>
   ${list([...evs.map(eventRow),...jb.map(j=>jobRow(j,false))],'Nothing on this day.')}
-  <div class="chips"><button class="btn" type="button" data-addon="event">+ Event on this day</button><button class="btn" type="button" data-addon="job">+ Job on this day</button></div>`;
+  <div class="chips"><button class="btn" type="button" data-addon="event">+ Event on this day</button>${S.parent?'<button class="btn" type="button" data-addon="job">+ Job on this day</button>':''}</div>`;
 }
 
 function vJobs(){
@@ -282,21 +285,21 @@ function vJobs(){
 function moneyRows(){
   const owed=S.members.map(m=>{const e=S.earnings.filter(x=>x.who===m.id&&!x.paid);return{m,e,t:e.reduce((a,x)=>a+(Number(x.amount)||0),0)}}).filter(x=>x.e.length);
   if(!owed.length)return '<p class="empty">Nothing owed. Add a £ amount to a job and whoever ticks it off earns it.</p>';
-  return `<div class="list">${owed.map(o=>`<div class="mem"><span class="av" style="background:${esc(o.m.color)}">${initial(o.m.name)}</span><span class="nm">${esc(o.m.name)}<span class="meta">${o.e.length} job${o.e.length>1?'s':''}: ${o.e.slice(-3).map(x=>esc(x.title)).join(', ')}${o.e.length>3?'…':''}</span></span><span class="owed">${esc(gbp(o.t))}</span><button class="btn" type="button" data-paid="${esc(o.m.id)}">Paid</button></div>`).join('')}</div>`;
+  return `<div class="list">${owed.map(o=>`<div class="mem"><span class="av" style="background:${esc(o.m.color)}">${initial(o.m.name)}</span><span class="nm">${esc(o.m.name)}<span class="meta">${o.e.length} job${o.e.length>1?'s':''}: ${o.e.slice(-3).map(x=>esc(x.title)).join(', ')}${o.e.length>3?'…':''}</span></span><span class="owed">${esc(gbp(o.t))}</span>${S.parent?`<button class="btn" type="button" data-paid="${esc(o.m.id)}">Paid</button>`:''}</div>`).join('')}</div>`;
 }
 
 function vFamily(){
-  const rows=S.members.map(m=>`<div class="mem"><span class="av" style="background:${esc(m.color)}">${initial(m.name)}</span><span class="nm">${esc(m.name)}${m.id===S.me?' <span class="note">(this phone)</span>':''}</span><button class="btn" type="button" data-editmem="${esc(m.id)}">Edit</button></div>`);
+  const rows=S.members.map(m=>`<div class="mem"><span class="av" style="background:${esc(m.color)}">${initial(m.name)}</span><span class="nm">${esc(m.name)}${m.is_parent?' <span class="note">· parent</span>':''}${m.id===S.me?' <span class="note">(this phone)</span>':''}</span>${S.parent?`<button class="btn" type="button" data-editmem="${esc(m.id)}">Edit</button>`:''}</div>`);
   const pushOk='PushManager' in window&&'serviceWorker' in navigator;
   return `<h2>Pocket money</h2>${moneyRows()}
   <h2>Family</h2>${rows.length?`<div class="list">${rows.join('')}</div>`:`<p class="empty">Add each person in the family so you can give them jobs and put them on events.</p>`}
-  <div class="chips"><button class="btn pri" type="button" id="addMem">+ Add a person</button></div>
+  ${S.parent?'<div class="chips"><button class="btn pri" type="button" id="addMem">+ Add a person</button></div>':''}
   <h3>Who's using this phone?</h3><div class="chips">${S.members.map(m=>`<button class="chip" type="button" data-iam="${esc(m.id)}" aria-pressed="${m.id===S.me}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}</button>`).join('')||'<span class="note">Add people first.</span>'}</div>
   <h3>Notifications</h3>
   ${!pushOk?`<p class="note">${isIOS&&!standalone()?'On iPhone, notifications work once the app is on your Home Screen: in Safari tap Share, then Add to Home Screen, and open it from there.':'This phone doesn\'t support notifications from this app.'}</p>`
    :S.push?`<p class="note">Notifications are on for this phone: a morning summary at 7:30, a nudge at 6pm for jobs still to do, event reminders, and when someone gives you a job.</p><div class="chips"><button class="btn" type="button" data-push="test">Send a test</button><button class="btn" type="button" data-push="off">Turn off</button></div>`
    :`<div class="chips"><button class="btn pri" type="button" data-push="on">Turn on notifications</button></div>`}
-  <h3>Family PIN</h3><div class="chips"><button class="btn" type="button" id="chgPin">Change PIN</button><button class="btn" type="button" id="signOut">Sign this phone out</button></div>
+  <h3>${S.parent?'PINs':'This phone'}</h3><div class="chips">${S.parent?'<button class="btn" type="button" id="chgPin">Change family PIN</button><button class="btn" type="button" id="chgPPin">Change parent PIN</button>':''}<button class="btn" type="button" id="signOut">Sign this phone out</button></div>${S.parent?'<p class="note">The family PIN lets a phone join. The parent PIN is needed to set a phone up as Mum or Dad — only parents can set jobs, change people and mark pocket money paid.</p>':''}
   <div class="banner"><b>Adding someone's phone:</b> send them the link on WhatsApp. They open it in Safari, tap Share → <b>Add to Home Screen</b>, open the new Family icon, enter the family PIN and tap their name.</div>`;
 }
 
@@ -310,7 +313,7 @@ function joinScreen(){
 function whoScreen(){
   return `<div class="join"><img src="apple-touch-icon.png" alt=""><h1>Who are you?</h1><p>Tap your name. This phone will remember you.</p>
   <div class="who">${S.members.map(m=>`<button type="button" data-iam="${esc(m.id)}"><span class="av" style="background:${esc(m.color)}">${initial(m.name)}</span>${esc(m.name)}</button>`).join('')}
-  <button type="button" id="addMem" style="justify-content:center">+ Add someone new</button></div></div>`;
+  ${S.parent?'<button type="button" id="addMem" style="justify-content:center">+ Add someone new</button>':''}</div></div>`;
 }
 const NAV=`<nav aria-label="Sections">
   <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Today</a>
@@ -339,7 +342,7 @@ function render(){
 
 /* ---------- data ---------- */
 function applyState(st){
-  S.me=st.me||null;S.push=!!st.push;S.members=st.members||[];S.events=st.events||[];S.jobs=st.jobs||[];S.earnings=st.earnings||[];
+  S.me=st.me||null;S.parent=!!st.parent;S.push=!!st.push;S.members=st.members||[];S.events=st.events||[];S.jobs=st.jobs||[];S.earnings=st.earnings||[];
   S.loaded=true;S.offline=false;
   ls.set('fp-cache',JSON.stringify(st));
 }
@@ -357,7 +360,7 @@ async function load(){
 function signedOut(){S.token=null;ls.set('fp-token',null);ls.set('fp-cache',null);S.loaded=false;S.pin='';S.pinErr='';render()}
 async function act(fn,args,okMsg,undo){
   try{const r=await call(fn,args);await load();if(okMsg)toast(okMsg,undo);return r??true}
-  catch(e){toast(/not_signed_in/.test(e.message)?'Please sign in again':"Couldn't save — check your signal and try again.");if(/not_signed_in/.test(e.message))signedOut();return false}
+  catch(e){toast(/not_signed_in/.test(e.message)?'Please sign in again':/parents_only/.test(e.message)?'Only Mum or Dad can do that.':/parent_pin/.test(e.message)?'That parent PIN isn\'t right.':"Couldn't save — check your signal and try again.");if(/not_signed_in/.test(e.message))signedOut();return false}
 }
 
 async function submitPin(){
@@ -378,7 +381,7 @@ async function tick(id){
   const nj=S.jobs.find(x=>x.id===id);
   let msg=j.done?'Marked not done':(nj&&!nj.done?`Done! Next due ${rel(nj.due)}.`:'Done!');
   if(r.earning_id)msg+=` ${memName(r.earner)} earned ${gbp(j.reward)}.`;
-  toast(msg,async()=>{await act('family_save',{p_kind:'job',p_data:r.before});if(r.earning_id)await act('family_delete',{p_kind:'earning',p_id:r.earning_id})});
+  toast(msg,()=>act('family_untick',{p_before:r.before,p_earning:r.earning_id||null}));
 }
 
 /* ---------- sheet (add / edit) ---------- */
@@ -391,8 +394,11 @@ function closeSheet(){$('#scrim').classList.remove('open');sheetState=null;rende
 const acts=id=>`<div class="acts">${id?`<button type="button" class="btn del ${sheetState.delArm?'sure':''}" id="del">${sheetState.delArm?'Tap again to delete':'Delete'}</button>`:'<span></span>'}<div><button type="button" class="btn" id="cancel">Cancel</button><button type="submit" class="btn pri">Save</button></div></div>`;
 function drawSheet(){
   const st=sheetState,k=st.kind,it=st.item||{};
+  if(k==='ppin'){
+    $('#sheet').innerHTML=`<h2 id="shTitle">Is this ${esc(it.name)}'s phone?</h2><form id="form"><label for="fPP">Parent PIN</label><input id="fPP" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required><p class="note">Only needed once on Mum's and Dad's phones.</p>${acts(null)}</form>`;return;
+  }
   if(k==='pin'){
-    $('#sheet').innerHTML=`<h2 id="shTitle">Change family PIN</h2><form id="form"><label for="fOld">Current PIN</label><input id="fOld" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+    $('#sheet').innerHTML=`<h2 id="shTitle">Change ${it.parent?'parent':'family'} PIN</h2><form id="form"><label for="fOld">Current PIN</label><input id="fOld" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
     <label for="fNew">New PIN (4 to 8 numbers)</label><input id="fNew" type="password" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{4,8}" required>
     <p class="note">Phones already signed in stay signed in. Tell the family the new PIN for any new phones.</p>${acts(null)}</form>`;return;
   }
@@ -401,13 +407,14 @@ function drawSheet(){
     $('#sheet').innerHTML=`<h2 id="shTitle">${it.id?'Edit person':'Add a person'}</h2><form id="form">
     <label for="fTitle">Name</label><input id="fTitle" type="text" required maxlength="40" value="${esc(it.name||'')}" autocomplete="off">
     <label>Colour</label><div class="swatches">${COLORS.map(x=>`<button type="button" class="sw" data-sw="${x}" style="background:${x}" aria-label="Colour" aria-pressed="${x===c}"></button>`).join('')}</div><input type="hidden" id="fColor" value="${esc(c)}">
+    <label class="check"><input type="checkbox" id="fParent" ${it.is_parent?'checked':''}> Parent — can set jobs and pay pocket money</label>
     ${acts(it.id)}</form>`;return;
   }
   const isEv=k==='event',d=it.date||it.due||st.date;
   const whoSel=isEv?(it.who||[]):[];
   const rem=it.id?(it.remind??30):30;
   $('#sheet').innerHTML=`<h2 id="shTitle">${it.id?(isEv?'Edit event':'Edit job'):'Add to the planner'}</h2>
-  ${it.id?'':`<div class="seg"><button type="button" data-kind="event" aria-pressed="${isEv}">Event</button><button type="button" data-kind="job" aria-pressed="${!isEv}">Job</button></div>`}
+  ${it.id||!S.parent?'':`<div class="seg"><button type="button" data-kind="event" aria-pressed="${isEv}">Event</button><button type="button" data-kind="job" aria-pressed="${!isEv}">Job</button></div>`}
   <form id="form">
   <label for="fTitle">${isEv?'What\'s happening?':'What needs doing?'}</label><input id="fTitle" type="text" required maxlength="80" value="${esc(it.title||'')}" placeholder="${isEv?'e.g. Dentist, football, Gran\'s birthday':'e.g. Put the bins out, feed the dog'}" autocomplete="off">
   <label for="fDate">${isEv?'Date':'Due'}</label><input id="fDate" type="date" required value="${esc(d)}">
@@ -419,6 +426,7 @@ function drawSheet(){
   <label for="fRew">Pocket money reward (optional)</label><input id="fRew" type="text" inputmode="decimal" placeholder="£0.00" value="${Number(it.reward)>0?esc(Number(it.reward).toFixed(2)):''}">`}
   <label for="fRep">Repeats</label><select id="fRep">${(isEv?['none','weekly','fortnightly','monthly','yearly']:['none','daily','weekly','fortnightly','monthly']).map(r=>`<option value="${r}" ${(it.rep||'none')===r?'selected':''}>${r==='none'?'Doesn\'t repeat':repLabel[r]}</option>`).join('')}</select>
   <label for="fNotes">Notes</label><textarea id="fNotes" maxlength="400">${esc(it.notes||'')}</textarea>
+  ${isEv&&it.id?`<a class="btn cal" href="${ICS+encodeURIComponent(it.id)}">Add to my iPhone calendar</a><p class="note">Opens your phone's calendar with the date, time, repeat and reminder filled in — tap Add. If you change the event later, add it again.</p>`:''}
   ${acts(it.id)}</form>`;
   syncTimes();
 }
@@ -426,15 +434,19 @@ function syncTimes(){const a=$('#fAll'),t=$('#times');if(a&&t)t.style.display=a.
 
 async function saveSheet(){
   const st=sheetState,k=st.kind,prev=st.item||{};
+  if(k==='ppin'){
+    try{await call('family_set_me',{p_member:prev.id,p_parent_pin:$('#fPP').value});sheetState=null;$('#scrim').classList.remove('open');await load();toast(`Hi ${prev.name}! This phone is yours now.`)}catch(e){toast(/parent_pin/.test(e.message)?'That parent PIN isn\'t right.':'Couldn\'t connect — try again.')}
+    return;
+  }
   if(k==='pin'){
     const o=$('#fOld').value,n=$('#fNew').value;
     if(!/^\d{4,8}$/.test(n)){toast('New PIN must be 4 to 8 numbers');return}
-    try{await call('family_set_pin',{p_old:o,p_new:n});closeSheet();toast('PIN changed')}catch(e){toast(/wrong_pin/.test(e.message)?'Current PIN isn\'t right':'Couldn\'t change the PIN')}
+    try{await call(prev.parent?'family_set_parent_pin':'family_set_pin',{p_old:o,p_new:n});closeSheet();toast('PIN changed')}catch(e){toast(/wrong_pin/.test(e.message)?'Current PIN isn\'t right':'Couldn\'t change the PIN')}
     return;
   }
   const title=$('#fTitle').value.trim();if(!title){$('#fTitle').focus();return}
   let data;
-  if(k==='member')data={id:prev.id,name:title,color:$('#fColor').value};
+  if(k==='member')data={id:prev.id,name:title,color:$('#fColor').value,is_parent:$('#fParent').checked};
   else if(k==='event'){const all=$('#fAll').checked||!$('#fStart').value;
     data={id:prev.id,title,date:$('#fDate').value||today(),all_day:all,start_t:all?null:$('#fStart').value,end_t:all?null:($('#fEnd').value||null),
       who:[...document.querySelectorAll('#fWho [aria-pressed=true]')].map(b=>b.dataset.who),rep:$('#fRep').value,remind:Number($('#fRem').value),notes:$('#fNotes').value.trim()}}
@@ -443,7 +455,8 @@ async function saveSheet(){
   const id=await act('family_save',{p_kind:k,p_data:data});
   if(!id)return;
   if(k==='member'&&!S.me)await act('family_set_me',{p_member:id});
-  sheetState=null;$('#scrim').classList.remove('open');render();toast(prev.id?'Saved':'Added');
+  sheetState=null;$('#scrim').classList.remove('open');render();
+  if(k==='event')toast(prev.id?'Saved':'Added',()=>{location.href=ICS+encodeURIComponent(id)},'Add to my calendar');else toast(prev.id?'Saved':'Added');
 }
 async function delSheet(){
   const st=sheetState;if(!st.delArm){st.delArm=true;drawSheet();return}
@@ -475,8 +488,8 @@ async function pushOff(){
 
 /* ---------- toast ---------- */
 let tTimer,undoFn=null;
-function toast(msg,undo){
-  $('#toastMsg').textContent=msg;undoFn=undo||null;$('#toastUndo').style.display=undo?'':'none';
+function toast(msg,undo,label){
+  $('#toastMsg').textContent=msg;undoFn=undo||null;$('#toastUndo').style.display=undo?'':'none';$('#toastUndo').textContent=label||'Undo';
   $('#toast').classList.add('show');clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').classList.remove('show'),5000);
 }
 $('#toastUndo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toast').classList.remove('show');if(f)f()});
@@ -488,12 +501,12 @@ document.addEventListener('click',async e=>{
   if(ds.key){if(ds.key==='OK'){if(S.pin.length>=4)submitPin();return}if(ds.key==='⌫')S.pin=S.pin.slice(0,-1);else if(S.pin.length<8)S.pin+=ds.key;S.pinErr='';render();return}
   if(ds.tick){tick(ds.tick);return}
   if(ds.ev){const ev=S.events.find(x=>x.id===ds.ev);if(ev)openSheet('event',ev);return}
-  if(ds.job){const j=S.jobs.find(x=>x.id===ds.job);if(j)openSheet('job',j);return}
+  if(ds.job){const j=S.jobs.find(x=>x.id===ds.job);if(!j)return;if(!S.parent){toast(j.notes?j.notes:'Tick the box when it\'s done. Only Mum or Dad can change jobs.');return}openSheet('job',j);return}
   if(ds.day){S.calSel=ds.day;render();return}
   if(ds.mon){const[y,m]=S.calMonth.split('-').map(Number);const d=new Date(y,m-1+Number(ds.mon),1);S.calMonth=ymd(d).slice(0,7);render();return}
   if(ds.addon){openSheet(ds.addon,null,S.calSel);return}
   if(ds.jf){S.jobFilter=ds.jf;render();return}
-  if(ds.iam){await act('family_set_me',{p_member:ds.iam},`Hi ${memName(ds.iam)}! This phone is yours now.`);return}
+  if(ds.iam){const m=mem(ds.iam);if(m&&m.is_parent&&!(S.parent&&S.me===m.id)&&!(S.parent)){openSheet('ppin',m);return}await act('family_set_me',{p_member:ds.iam},`Hi ${memName(ds.iam)}! This phone is yours now.`);return}
   if(ds.paid){const total=S.earnings.filter(x=>x.who===ds.paid&&!x.paid).reduce((a,x)=>a+Number(x.amount),0);const ids=await act('family_pay',{p_member:ds.paid});if(Array.isArray(ids))toast(`${memName(ds.paid)} paid ${gbp(total)}`,()=>act('family_unpay',{p_ids:ids}));return}
   if(ds.editmem){const m=mem(ds.editmem);if(m)openSheet('member',m);return}
   if(ds.push==='on'){pushOn();return}
@@ -501,8 +514,9 @@ document.addEventListener('click',async e=>{
   if(ds.push==='test'){act('family_test_push',{},'Test sent — it should arrive within a minute.');return}
   if(t.id==='addMem'){openSheet('member',null);return}
   if(t.id==='chgPin'){openSheet('pin',null);return}
+  if(t.id==='chgPPin'){openSheet('pin',{parent:true});return}
   if(t.id==='signOut'){try{await call('family_sign_out')}catch(x){}signedOut();return}
-  if(t.id==='fab'){openSheet(S.view==='jobs'?'job':'event',null,S.view==='calendar'?S.calSel:today());return}
+  if(t.id==='fab'){openSheet(S.view==='jobs'&&S.parent?'job':'event',null,S.view==='calendar'?S.calSel:today());return}
   if(!sheetState)return;
   if(ds.kind){const title=$('#fTitle')?.value||'',date=$('#fDate')?.value;sheetState.kind=ds.kind;sheetState.item=null;sheetState.date=date||sheetState.date;drawSheet();$('#fTitle').value=title;return}
   if(ds.who){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')==='true'?'false':'true');return}
